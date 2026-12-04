@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pacific Dogfight</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+:root{--pn:rgba(8,18,30,.8);--fg:#eef4fa;--ac:#ffb43c;box-sizing:border-box}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#9ec7e8;font:14px system-ui,sans-serif;color:var(--fg)}
+canvas{display:block}
+.hud{position:fixed;background:var(--pn);padding:10px 14px;border-radius:8px;pointer-events:none;font-variant-numeric:tabular-nums}
+#hl{left:12px;top:calc(env(safe-area-inset-top,0px) + 12px);width:240px}
+#hb{height:12px;background:#333;border-radius:6px;overflow:hidden;margin-top:6px}#hf{height:100%;width:100%;background:#4cd964}
+#fl{left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);font-size:18px;line-height:1.6}
+#lb{right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);text-align:right}
+#cx{position:fixed;width:22px;height:22px;margin:-11px;border:2px solid #fff9;border-radius:50%;pointer-events:none}
+.np{position:fixed;transform:translate(-50%,-100%);text-align:center;pointer-events:none;font-weight:600;text-shadow:0 1px 3px #000;white-space:nowrap}
+.np i{display:block;width:70px;height:6px;margin:3px auto 0;background:#0008;border:1px solid #fff8;border-radius:3px;overflow:hidden}.np u{display:block;height:100%;background:#4cd964}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0a1a2ccc;z-index:5}
+#mn,#mn2{background:var(--pn);padding:24px;border-radius:12px;width:min(460px,94vw);max-height:96vh;overflow:auto}
+h1{margin:0 0 14px;font-size:24px}input,button,select{font:inherit;padding:9px 12px;border-radius:6px;border:1px solid #fff4;background:#1b2f45;color:var(--fg)}
+input{width:100%;margin-bottom:10px}button{cursor:pointer}button:hover{background:#27435f}
+.pl{display:block;width:100%;text-align:left;margin-bottom:5px}.pl.on{border-color:var(--ac);background:#3a3322}
+.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1}small{opacity:.75;display:block;margin-top:8px}
+#ms{color:#ff8a80;min-height:18px;margin-top:8px}
+#selscr{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0a1a2ccc;z-index:5}
+#dd{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:32px;font-weight:700;text-shadow:0 2px 6px #000;text-align:center;pointer-events:none}
+body{user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}input{user-select:text;-webkit-user-select:text}
+#mn,#mn2{touch-action:pan-y}#tc{display:none}.tc #tc{display:block}
+.jb{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);width:140px;height:140px;border-radius:50%;background:#ffffff1f;border:2px solid #fff4;touch-action:none;z-index:3}
+#jl{left:calc(env(safe-area-inset-left,0px) + 22px)}#jr{right:calc(env(safe-area-inset-right,0px) + 22px)}
+.jk{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;background:#fff6;pointer-events:none}
+.tb{position:fixed;width:84px;height:84px;border-radius:50%;background:#d0302ccc;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;touch-action:none;z-index:3;border:2px solid #fff6}
+#bf{right:calc(env(safe-area-inset-right,0px) + 190px);bottom:calc(env(safe-area-inset-bottom,0px) + 40px)}
+#ba{right:calc(env(safe-area-inset-right,0px) + 190px);bottom:calc(env(safe-area-inset-bottom,0px) + 134px);width:64px;height:64px;background:#2c6fd0cc}
+#rot{display:none;position:fixed;top:0;left:0;right:0;text-align:center;padding:6px;background:#b8860bdd;z-index:9;font-weight:600}
+@media (orientation:portrait){.tc #rot{display:block}}
+.tc #fl{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 8px);font-size:14px;line-height:1.2;white-space:nowrap;padding:5px 10px}.tc #fl br{display:none}.tc .fi{display:inline-block;margin:0 7px}
+@media (max-width:760px),(max-height:520px){#hl{width:150px;padding:6px 9px;font-size:12px}#lb{padding:6px 9px;font-size:12px}.np{font-size:12px}}
+</style></head><body>
+<div id="ov"><div id="mn"><h1>✈ Pacific Dogfight</h1>
+<input id="nm" maxlength="16" placeholder="Username (required)">
+<select id="ai" style="width:100%;margin-bottom:10px"><option value="0,0">AI enemies: Off</option><option value="2,0">AI enemies: Light (2 planes)</option><option value="4,1" selected>AI enemies: Normal (4 planes + 1 ship)</option><option value="7,2">AI enemies: Heavy (7 planes + 2 ships)</option></select>
+<div class="row"><button id="cr">Create lobby</button><input id="cd" maxlength="5" placeholder="Code" style="margin:0;text-transform:uppercase"><button id="jn">Join</button></div>
+<button id="so" style="margin-top:8px;width:100%">Solo practice</button><div id="ms"></div>
+<small>Aircraft: W/S pitch · A/D roll · Q/E rudder · Shift/Z throttle · Space fire.<br>Ships: W/S throttle · A/D rudder · ←/→ turret · ↑/↓ elevation · Space main guns · F anti-air.<br>Phone: left stick flies/steers (up = nose down, pull back to climb), right stick = throttle &amp; rudder (ships: aim turrets), buttons fire.<br>Multiplayer: Create lobby, then give friends the 5-letter code (they type it under “Code”). Needs internet; the lobby ends when the host closes the page.</small></div></div>
+<div id="selscr"><div id="mn2"><h1>Select your aircraft</h1><div style="margin-bottom:12px">Lobby <b id="sc"></b> · Players <b id="pc2">1</b></div><div id="pls"></div><button id="dp" style="margin-top:10px;width:100%;background:#8a5a12">Deploy</button></div></div>
+<div class="hud" id="hl"><b id="pn"></b><div id="hb"><div id="hf"></div></div><span id="ht"></span></div>
+<div class="hud" id="fl"><span class="fi">ALT <b id="al">0</b> m</span><br><span class="fi">SPD <b id="sp">0</b> <span id="su">km/h</span></span><br><span class="fi">THR <b id="th">0</b>%</span></div>
+<div class="hud" id="lb">Lobby <b id="lc">SOLO</b><br>Players <b id="pc">1</b><br>AI kills <b id="kl">0</b></div>
+<div id="rot">Rotate your phone to landscape for the best view</div>
+<div id="tc"><div class="jb" id="jl"><div class="jk"></div></div><div class="jb" id="jr"><div class="jk"></div></div><div class="tb" id="bf">FIRE</div><div class="tb" id="ba">AA</div></div>
+<div id="cx"></div><div id="dd"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const touch=matchMedia('(pointer:coarse)').matches;if(touch)document.body.classList.add('tc');
+const T=THREE,$=i=>document.getElementById(i),Y=new T.Vector3(0,1,0),DM=.55;
+const H=(x,z,t)=>Math.sin(x*.021+t*.8)*3+Math.sin(z*.033-t)*2.2+Math.sin((x+z)*.06+t*1.5)*1.1+Math.sin((x-z*1.3)*.11-t*2)*.5;
+const wing=(xs,y,z)=>xs.flatMap(x=>[[-x,y,z],[x,y,z]]);
+const M50={cd:.075,dmg:2.2,v:880,l:1.2,sp:.004,col:[1,.93,.55],sm:.03};
+const TY={
+p51:{n:'P-51D Mustang',c:0xaab2b8,span:11.3,len:9.8,v:195,hp:100,turn:1,fat:1,d:'6× .50 cal M2 Browning (wings)',w:[{...M50,at:wing([2.2,2.9,3.6],-.2,1.4)}]},
+spit:{n:'Spitfire Mk IX',c:0x5d6f3c,span:11.2,len:9.1,v:180,hp:90,turn:1.15,fat:.9,d:'2× 20 mm Hispano + 4× .303 Browning',w:[{cd:.1,dmg:6,v:880,l:1.2,sp:.004,col:[1,.6,.25],sm:.25,at:wing([2.6],-.2,1.4)},{cd:.065,dmg:1,v:745,l:1,sp:.008,col:[1,1,1],sm:.02,at:wing([3.6,4.3],-.2,1.2)}]},
+bf:{n:'Bf 109G',c:0x6f808c,span:9.9,len:8.9,v:185,hp:95,turn:1.05,fat:.9,d:'1× 20 mm MG 151 (hub) + 2× 13 mm MG 131 (cowl)',w:[{cd:.09,dmg:6,v:700,l:1.2,sp:.003,col:[1,.85,.5],sm:.25,at:[[0,0,4.6]]},{cd:.065,dmg:2.4,v:710,l:1.1,sp:.005,col:[1,1,1],sm:.05,at:[[-.45,.65,3],[.45,.65,3]]}]},
+zero:{n:'A6M Zero',c:0x93a07f,span:12,len:9.1,v:150,hp:70,turn:1.3,fat:.9,d:'2× 7.7 mm Type 97 (cowl) + 2× 20 mm Type 99 (wings)',w:[{cd:.07,dmg:1.1,v:745,l:1,sp:.007,col:[1,1,1],sm:.02,at:[[-.4,.7,3.3],[.4,.7,3.3]]},{cd:.14,dmg:6,v:600,l:1.3,sp:.005,col:[1,.65,.3],sm:.25,at:wing([2.4],-.2,1.3)}]},
+p47:{n:'P-47D Thunderbolt',c:0x7d8c6a,span:12.4,len:11,v:195,hp:150,turn:.8,fat:1.3,d:'8× .50 cal M2 Browning (wings)',w:[{...M50,at:wing([1.9,2.5,3.1,3.7],-.2,1.4)}]}};
+function ship(id,n,c,len,beam,v,hp,rud,tz,nb,dmg,cd,mv,aaz,d){TY[id]={n,ship:1,c,len,beam,v,hp,rud,tz,nb,d,w:[
+ {k:1,cd,dmg,v:mv,l:70,sp:.004,col:[1,.8,.5],sm:1,tl:.07,n:nb,at:tz.map(z=>[0,12,z])},
+ {k:2,cd:.08,dmg:1.6,v:600,l:2.5,sp:.03,col:[1,.85,.4],sm:0,pr:14,tl:.05,n:2,at:aaz.map(z=>[0,20,z])}]}}
+ship('fl','USS Fletcher (destroyer)',0x6b7882,115,12,18.5,450,.10,[40,28,-18,-30,-42],1,25,1.8,760,[10,-6],'5× 5"/38 DP guns · 40 mm Bofors & 20 mm AA');
+ship('bel','HMS Belfast (light cruiser)',0x7a838b,187,19,16.5,900,.075,[62,48,-38,-52],3,40,2.2,841,[10,-8,28],'12× BL 6" Mk XXIII (4 triples) · 4" HA, 2-pdr pom-poms');
+ship('bis','Bismarck (battleship)',0x6a7078,251,36,15.4,2500,.06,[88,62,-58,-86],2,180,7,820,[20,0,-30,40],'8× 38 cm SK C/34 (4 twins) · 15 cm secondaries, 3.7 cm AA');
+ship('iow','USS Iowa (battleship)',0x66717c,270,33,17,3000,.055,[92,66,-88],3,220,7,762,[25,0,-30,45],'9× 16"/50 Mk 7 (3 triples) · 20× 5"/38 DP, 40 mm Bofors AA');
+ship('yam','Yamato (battleship)',0x5d666e,263,39,13.9,3500,.05,[88,62,-86],3,260,8,780,[25,0,-30,45],'9× 46 cm Type 94 (3 triples) · 15.5 cm & 12.7 cm DP, 25 mm AA');
+let sel='p51',tk='p51';
+const hd=s=>{const e=document.createElement('div');e.textContent=s;e.style.cssText='margin:10px 0 4px;opacity:.7;font-weight:700';$('pls').append(e)};hd('Aircraft');let shd=0;
+for(const k in TY){const t=TY[k];if(t.ship&&!shd){shd=1;hd('Warships')}const b=document.createElement('button');b.className='pl'+(k==sel?' on':'');
+ b.textContent=`${t.n} — ${t.hp} HP · ${t.ship?Math.round(t.v*1.944)+' kn':Math.round(t.v*3.6)+' km/h'}`;const sm=document.createElement('small');sm.textContent=t.d;b.append(sm);
+ b.onclick=()=>{sel=k;document.querySelectorAll('.pl').forEach(x=>x.classList.remove('on'));b.classList.add('on')};$('pls').append(b)}
+const scene=new T.Scene,sky=new T.Color(.62,.78,.92);scene.background=sky;
+const cam=new T.PerspectiveCamera(65,1,1,9000),ren=new T.WebGLRenderer({antialias:true});
+document.body.prepend(ren.domElement);
+function rs(){ren.setPixelRatio(Math.min(devicePixelRatio||1,touch?1.25:2));ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+scene.add(new T.HemisphereLight(0xcfe6ff,0x335577,.9));const sun=new T.DirectionalLight(0xfff2d0,1.1);sun.position.set(.4,.7,.3);scene.add(sun);
+const om=new T.ShaderMaterial({uniforms:{t:{value:0}},
+vertexShader:`uniform float t;varying vec3 vN;varying vec3 vW;
+float h(vec2 p){return sin(p.x*.021+t*.8)*3.+sin(p.y*.033-t)*2.2+sin((p.x+p.y)*.06+t*1.5)*1.1+sin((p.x-p.y*1.3)*.11-t*2.)*.5;}
+void main(){vec4 w=modelMatrix*vec4(position,1.);vec2 p=w.xz;float e=2.;
+vN=normalize(vec3(h(p-vec2(e,0.))-h(p+vec2(e,0.)),2.*e,h(p-vec2(0.,e))-h(p+vec2(0.,e))));
+w.y=h(p);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+fragmentShader:`varying vec3 vN;varying vec3 vW;
+void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);float f=pow(1.-max(dot(n,v),0.),3.);
+vec3 deep=vec3(.02,.12,.22),sh=vec3(.1,.38,.5),sk=vec3(.62,.78,.92);
+vec3 c=mix(deep,sh,clamp(vW.y*.12+.4,0.,1.));c=mix(c,sk,f*.6);
+vec3 l=normalize(vec3(.4,.7,.3));c+=vec3(1.,.95,.8)*pow(max(dot(reflect(-l,n),v),0.),60.)*.8;
+c=mix(c,sk,1.-exp(-length(vW-cameraPosition)*.0009));gl_FragColor=vec4(c,1.);}`});
+const OS=touch?170:300,OC=6000/OS,og=new T.PlaneGeometry(6000,6000,OS,OS);og.rotateX(-Math.PI/2);
+const ocean=new T.Mesh(og,om);ocean.frustumCulled=false;scene.add(ocean);
+function build(t){return t.ship?buildShip(t):buildPlane(t)}
+function buildPlane(t){const g=new T.Group(),m=new T.MeshStandardMaterial({color:t.c,roughness:.6,metalness:.3}),d=new T.MeshStandardMaterial({color:0x222222}),
+ add=(geo,mat,x,y,z)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);g.add(o);return o},L=t.len;
+ const f=new T.CylinderGeometry(t.fat,.3,L,10);f.rotateX(Math.PI/2);add(f,m,0,0,0);
+ add(new T.BoxGeometry(t.span,.22,2.4),m,0,-.2,.3);add(new T.BoxGeometry(t.span*.36,.15,1.3),m,0,.1,-L/2+.8);
+ add(new T.BoxGeometry(.15,1.7,1.4),m,0,.9,-L/2+.8);add(new T.SphereGeometry(.55,8,8),d,0,.75,.4);
+ g.prop=add(new T.BoxGeometry(3.8,.18,.1),d,0,0,L/2+.25);return g}
+function buildShip(t){const g=new T.Group(),m=new T.MeshStandardMaterial({color:t.c,roughness:.8}),dk=new T.MeshStandardMaterial({color:0x3a4146}),L=t.len,B=t.beam;
+ const add=(geo,mat,x,y,z,p)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);(p||g).add(o);return o};
+ add(new T.BoxGeometry(B,10,L*.88),m,0,3,-L*.04);add(new T.BoxGeometry(B*.55,10,L*.14),m,0,3,L*.43);
+ add(new T.BoxGeometry(B*.5,14,L*.13),dk,0,15,L*.06);add(new T.BoxGeometry(B*.3,10,L*.07),dk,0,26,L*.06);
+ add(new T.CylinderGeometry(B*.12,B*.15,14,10),dk,0,18,-L*.12);g.tur=[];
+ for(const z of t.tz){const u=new T.Group();u.position.set(0,8,z);g.add(u);g.tur.push(u);add(new T.CylinderGeometry(B*.13,B*.15,5,12),dk,0,2.5,0,u);
+  for(let i=0;i<t.nb;i++)add(new T.BoxGeometry(.9,.9,L*.07),dk,(i-(t.nb-1)/2)*2.2,3,L*.04,u)}return g}
+const keys={},myId=Math.random().toString(36).slice(2,8),cds=[];let room=null,name='',ty=TY.p51,hp=1,alive=false,spd=0,thr=.7,cq=new T.Quaternion,by='',acc={},hacc=0,pacc=0,flash=0,fm=0,hdg=0,ay=0,ap=.03;
+const R={},BL=[],P=new T.Object3D;let mine=null;
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='Space'&&mine)e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=0);
+const NB=1500,tg=new T.BufferGeometry,TP=new Float32Array(NB*6),TC=new Float32Array(NB*6);tg.setAttribute('position',new T.BufferAttribute(TP,3));tg.setAttribute('color',new T.BufferAttribute(TC,3));
+const tl=new T.LineSegments(tg,new T.LineBasicMaterial({vertexColors:true}));tl.frustumCulled=false;scene.add(tl);
+function spawn(){const a=Math.random()*6.28,r0=ty.ship?1200:700,x=Math.cos(a)*r0,z=Math.sin(a)*r0;hdg=Math.atan2(-x,-z);
+ P.position.set(x,ty.ship?0:350+Math.random()*250,z);P.quaternion.setFromAxisAngle(Y,hdg);cq.copy(P.quaternion);hp=ty.hp;spd=ty.v*(ty.ship?.4:.7);thr=ty.ship?.4:.7;ay=0;ap=.03;alive=true;mine.visible=true;$('dd').style.display='none'}
+function die(why){if(!alive)return;alive=false;mine.visible=false;$('dd').style.display='flex';$('dd').textContent=why;setTimeout(showSel,2500)}
+// weapons: every aircraft/ship fires its real armament layout; wing guns converge ~260 m ahead, ship turrets follow aim [yaw,elevation]
+function shoot(pos,q,v0,own,t,cd,dt,on,aim){t.w.forEach((w,i)=>{cd[i]=(cd[i]||0)-dt;if(!((on&(w.k||1))&&cd[i]<=0))return;cd[i]=w.cd;
+ for(const m of w.at)for(let j=0;j<(w.n||1);j++){const mp=new T.Vector3(...m);let d;
+  if(t.ship){d=new T.Vector3(0,0,1).applyEuler(new T.Euler(-aim[1],aim[0],0,'YXZ')).applyQuaternion(q);mp.applyQuaternion(q).addScaledVector(d,t.len*.07)}
+  else{d=new T.Vector3(0,0,260).sub(mp).normalize().applyQuaternion(q);mp.applyQuaternion(q)}
+  d.x+=(Math.random()-.5)*w.sp*2;d.y+=(Math.random()-.5)*w.sp*2;d.z+=(Math.random()-.5)*w.sp*2;d.normalize();
+  const v=d.clone().multiplyScalar(w.v);if(v0)v.addScaledVector(new T.Vector3(0,0,1).applyQuaternion(q),v0);
+  BL.push({p:mp.add(pos),v,l:w.l,own,dmg:w.dmg,sm:w.sm??1,col:w.col,tl:w.tl||.03,pr:w.pr||7})}})}
+function segD(a,b,c){const ab=b.clone().sub(a),t=Math.max(0,Math.min(1,c.clone().sub(a).dot(ab)/(ab.lengthSq()||1)));return a.clone().addScaledVector(ab,t).distanceTo(c)}
+function hit(r,a,b,pr){if(r.ship){const l=b.clone().sub(r.g.position).applyQuaternion(r.g.quaternion.clone().invert());return Math.abs(l.x)<r.bm/2&&Math.abs(l.z)<r.ln/2&&l.y>-4&&l.y<26}return segD(a,b,r.g.position)<pr}
+function mkRemote(s){const t=TY[s.t]||TY.p51,g=build(t),el=document.createElement('div');el.className='np';el.innerHTML='<span></span><i><u></u></i>';
+ el.firstChild.textContent=String(s.n||'?').slice(0,16);if(/^AI /.test(el.firstChild.textContent))el.style.color='#ff9a90';document.body.append(el);scene.add(g);g.position.set(...s.p);
+ return R[s.id]={g,el,t:s.t,ty:t,ship:!!t.ship,ln:t.len,bm:t.beam,max:t.hp,hp:s.hp,tp:new T.Vector3(...s.p),tq:new T.Quaternion(...s.q),f:0,cds:[],aim:[0,0],ta:[0,0]}}
+function rmRemote(id){const r=R[id];if(!r)return;scene.remove(r.g);r.el.remove();delete R[id]}
+function onPeers(ch){$('pc').textContent=$('pc2').textContent=Math.max(1,ch.peers.length);const seen={};
+ for(const p of ch.peers){const s=p.presence;if(p.isMe||!s||!s.id||s.id==myId||!s.p||!s.q)continue;seen[s.id]=1;
+  let r=R[s.id];if(r&&r.t!=s.t){rmRemote(s.id);r=0}r=r||mkRemote(s);r.tp.set(...s.p);r.tq.set(...s.q);r.hp=s.hp;r.f=s.f|0;if(s.a)r.ta=s.a}
+ for(const id in R)if(!seen[id]&&!R[id].ai)rmRemote(id)}
+function onHit(m){const d=m.data;if(!d||d.to!=myId||m.isMe)return;if(d.k){kills++;$('kl').textContent=kills;return}if(!alive)return;hp-=Math.min(+d.d||0,ty.hp*.5);by=String(d.by||'').slice(0,16);flash=.25;if(hp<=0)die((ty.ship?'Sunk by ':'Shot down by ')+by)}
+const ms=t=>$('ms').textContent=t;
+var why='';
+async function loadPeer(){if(window.Peer)return;for(const u of['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js']){try{await new Promise((a,b)=>{const e=document.createElement('script');e.src=u;e.onload=a;e.onerror=b;document.head.append(e);setTimeout(b,6000)});if(window.Peer)return}catch(e){}}throw new Error('could not load PeerJS')}
+// Host = star hub: clients send their state to the host, the host rebroadcasts the full player list ~10x/sec and forwards hit messages.
+async function netHost(code){await loadPeer();return new Promise((res,rej)=>{const peer=new Peer('pdfl-'+code),cn={},PR={},seen={};let cbP=()=>{},cbH=()=>{},done=0;
+ const room={onPeers:f=>cbP=f,on:(n,f)=>cbH=f,presence:o=>{PR[myId]=o;return Promise.resolve()},emit:(n,d)=>{const c=cn[d.to];if(c&&c.open)c.send({t:'h',d});return Promise.resolve()}};
+ const drop=id=>{delete PR[id];delete seen[id];delete cn[id]};
+ setTimeout(()=>{if(!done){done=1;try{peer.destroy()}catch(e){}rej(new Error('PeerJS server not reachable - try another network'))}},10000);
+ peer.on('error',e=>{if(!done){done=1;rej(new Error(e.type=='unavailable-id'?'unavailable-id':e.type))}});
+ peer.on('open',()=>{done=1;res(room);setInterval(()=>{const now=Date.now();for(const id in seen)if(now-seen[id]>6000)drop(id);const l=Object.values(PR),m={t:'w',l:l.concat(botList())};
+  for(const id in cn)if(cn[id].open)cn[id].send(m);cbP({peers:l.map(p=>({isMe:p.id==myId,presence:p}))})},100)});
+ peer.on('connection',c=>{c.on('data',m=>{if(!m)return;if(m.t=='s'&&m.o&&m.o.id){PR[m.o.id]=m.o;seen[m.o.id]=Date.now();cn[m.o.id]=c;c._id=m.o.id}
+  else if(m.t=='h'&&m.d){if(m.d.to==myId)cbH({data:m.d,isMe:false});else if(R[m.d.to]&&R[m.d.to].ai)hitBot(R[m.d.to],Math.min(+m.d.d||0,2000),m.d.from);else{const t=cn[m.d.to];if(t&&t.open)t.send({t:'h',d:m.d})}}});c.on('close',()=>{if(c._id)drop(c._id)})})})}
+async function netJoin(code){await loadPeer();return new Promise((res,rej)=>{const peer=new Peer();let cbP=()=>{},cbH=()=>{},conn,ok=0;
+ const room={onPeers:f=>cbP=f,on:(n,f)=>cbH=f,presence:o=>{if(conn&&conn.open)conn.send({t:'s',o});return Promise.resolve()},emit:(n,d)=>{if(conn&&conn.open)conn.send({t:'h',d});return Promise.resolve()}};
+ const fail=m=>{if(!ok){ok=1;try{peer.destroy()}catch(e){}rej(new Error(m))}};setTimeout(()=>fail('timed out - wrong code or host not online'),12000);
+ peer.on('error',e=>fail(e.type=='peer-unavailable'?'lobby not found':e.type));
+ peer.on('open',()=>{conn=peer.connect('pdfl-'+code,{reliable:true});conn.on('open',()=>{if(!ok){ok=1;res(room)}});
+  conn.on('data',m=>{if(!m)return;if(m.t=='w'&&Array.isArray(m.l))cbP({peers:m.l.map(p=>({isMe:!!p&&p.id==myId,presence:p}))});else if(m.t=='h'&&m.d)cbH({data:m.d,isMe:false})});
+  conn.on('close',()=>{$('lc').textContent='HOST LEFT'})})})}
+async function start(code,solo,host){name=$('nm').value.trim().slice(0,16);if(!name)return ms('Enter a username first.');
+ ty=TY[sel];tk=sel;isHost=!!host;
+ if(!solo){ms('Connecting...');try{room=await(host?netHost:netJoin)(code);room.onPeers(onPeers);room.on('hit',onHit)}catch(e){room=null;why=String(e&&e.message||e).slice(0,70);if(why=='unavailable-id')return 'retry';return ms('Could not connect: '+why)}}
+ ms('');$('lc').textContent=$('sc').textContent=solo?'SOLO':code;mine=build(ty);mine.visible=false;scene.add(mine);P.position.set(0,400,0);$('ov').style.display='none';showSel();last=performance.now();loop();if(solo||host)initBots()}
+function showSel(){$('dd').style.display='none';$('selscr').style.display='flex'}
+$('dp').onclick=()=>{ty=TY[sel];tk=sel;scene.remove(mine);mine=build(ty);scene.add(mine);cds.length=0;$('pn').textContent=name+' — '+ty.n;$('su').textContent=ty.ship?'kn':'km/h';$('selscr').style.display='none';$('ba').style.display=ty.ship?'flex':'none';spawn()};
+const norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'');
+$('cr').onclick=async()=>{const gen=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c};for(let i=0;i<4;i++){if(await start(gen(),0,1)!='retry')break}};
+$('jn').onclick=()=>{const c=norm($('cd').value);c.length==5?start(c,0,0):ms('Lobby codes are 5 characters.')};$('so').onclick=()=>start('',1,0);
+let last=0;const V=new T.Vector3,aimD=(q,y,p)=>new T.Vector3(0,0,1).applyEuler(new T.Euler(-p,y,0,'YXZ')).applyQuaternion(q);
+const J={lx:0,ly:0,rx:0,ry:0,f:0,a:0};
+function stick(id,cb){const el=$(id),k=el.firstChild;let pid=null;const mv=e=>{const r=el.getBoundingClientRect();let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;const m=Math.hypot(dx,dy),R=55;if(m>R){dx*=R/m;dy*=R/m}k.style.transform=`translate(${dx}px,${dy}px)`;cb(dx/R,dy/R)};
+ el.addEventListener('pointerdown',e=>{pid=e.pointerId;el.setPointerCapture(pid);mv(e);e.preventDefault()});el.addEventListener('pointermove',e=>{if(e.pointerId==pid)mv(e)});
+ const up=e=>{if(e.pointerId==pid){pid=null;k.style.transform='';cb(0,0)}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
+stick('jl',(x,y)=>{J.lx=x;J.ly=y});stick('jr',(x,y)=>{J.rx=x;J.ry=y});
+for(const[i,f]of[['bf','f'],['ba','a']]){const el=$(i),up=()=>J[f]=0;el.addEventListener('pointerdown',e=>{J[f]=1;el.setPointerCapture(e.pointerId);e.preventDefault()});el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
+// ---- AI enemies (simulated locally on each player's machine) ----
+const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a},cl=(x,a,b)=>Math.max(a,Math.min(b,x));let bn=0,kills=0;
+function placeBot(r){const a=Math.random()*6.28,t=r.ty,rad=t.ship?2200:1800,x=Math.cos(a)*rad,z=Math.sin(a)*rad;r.h=Math.atan2(-x,-z);r.sq.setFromAxisAngle(Y,r.h);
+ r.sp.set(x,t.ship?0:300+Math.random()*300,z);r.spd=t.v*(t.ship?.5:.8);r.aim=[0,0.03];r.dead=0;r.cds.length=0}
+function mkBot(sh){const ks=sh?['fl','bel','bis','iow','yam']:['p51','spit','bf','zero','p47'],k=ks[Math.floor(Math.random()*ks.length)],t=TY[k];
+ const r=mkRemote({id:'ai'+bn++,t:k,n:'AI '+t.n.replace(/ \(.*\)/,''),p:[0,0,0],q:[0,0,0,1],hp:t.hp});r.ai=1;r.nm=r.el.firstChild.textContent;r.sp=new T.Vector3;r.sq=new T.Quaternion;r.el.style.color='#ff9a90';placeBot(r)}
+function initBots(){const [p,s]=$('ai').value.split(',').map(Number);for(let i=0;i<p;i++)mkBot(0);for(let i=0;i<s;i++)mkBot(1)}
+let aiAcc={},isHost=false;
+function botList(){const f=x=>Math.round(x*10)/10,g=x=>Math.round(x*1000)/1000,o=[];for(const id in R){const r=R[id];if(!r.ai)continue;o.push({id,n:r.nm,t:r.t,p:[f(r.sp.x),f(r.sp.y),f(r.sp.z)],q:[g(r.sq.x),g(r.sq.y),g(r.sq.z),g(r.sq.w)],hp:Math.max(0,Math.round(r.hp)),f:r.f|0,a:[g(r.aim[0]),g(r.aim[1])]})}return o}
+function pickTgt(r){let b=null,bd=1e12;const c=(p,sh)=>{const d=p.distanceToSquared(r.sp);if(d<bd){bd=d;b={p,sh}}};if(alive)c(P.position,ty.ship);for(const id in R){const q=R[id];if(!q.ai&&q.hp>0)c(q.g.position,q.ship)}return b}
+function hitBot(r,d,by){if(r.hp<=0)return;r.hp-=d;if(r.hp<=0){if(by&&by!=myId&&room)room.emit('hit',{to:by,k:1});else{kills++;$('kl').textContent=kills}setTimeout(()=>{r.hp=r.max;placeBot(r)},8000)}}
+function aiStep(r,dt,tn){if(r.hp<=0)return;const t=r.ty,T0=pickTgt(r),tg=T0?T0.p:null;r.f=0;
+ if(t.ship){const to=(tg||new T.Vector3).clone().sub(r.sp),dh=Math.hypot(to.x,to.z),br=Math.atan2(to.x,to.z);
+  r.h+=cl(wrap(br+(dh<1000?1.4:0)-r.h)*2,-1,1)*t.rud*Math.min(1,r.spd/8)*dt;r.sq.setFromAxisAngle(Y,r.h);r.spd+=(.6*t.v-r.spd)*.12*dt;
+  r.sp.x+=Math.sin(r.h)*r.spd*dt;r.sp.z+=Math.cos(r.h)*r.spd*dt;r.sp.y=H(r.sp.x,r.sp.z,tn)-1.5;
+  if(tg){const air=!T0.sh&&to.y>40&&dh<1800,el=air?Math.atan2(to.y,dh):cl(.5*Math.asin(Math.min(1,9.8*dh/(t.w[0].v*t.w[0].v))),0,.75),want=r.aim[0]+wrap(br-r.h-r.aim[0]);
+   r.aim[0]+=cl(want-r.aim[0],-.5*dt,.5*dt);r.aim[1]+=(el-r.aim[1])*Math.min(1,2*dt);if(Math.abs(want-r.aim[0])<.06&&dh<(air?1800:4500))r.f=air?2:1}return}
+ const l=(tg?tg.clone():new T.Vector3(0,400,0)).sub(r.sp).applyQuaternion(r.sq.clone().invert()),d=l.length()+.01,k=Math.min(1,r.spd/90)*t.turn*.85,rt=new T.Vector3(-1,0,0).applyQuaternion(r.sq);
+ let pi=-cl(l.y/d*3,-1,1),ro=-cl(l.x/(Math.abs(l.z)+Math.abs(l.x)+30)*4,-1,1),ya=cl(l.x/d*2,-1,1);if(l.z<0)pi=-1;if(r.sp.y<150){pi=-1;ro=cl(rt.y*3,-1,1);ya=0}
+ r.sq.multiply(new T.Quaternion().setFromEuler(new T.Euler(pi*.9*k*dt,ya*.4*k*dt,ro*2.2*k*dt)));
+ rt.set(-1,0,0).applyQuaternion(r.sq);r.sq.premultiply(new T.Quaternion().setFromAxisAngle(Y,rt.y*.8*k*dt)).normalize();
+ const fw=new T.Vector3(0,0,1).applyQuaternion(r.sq);r.spd=cl(r.spd+((.85*t.v-r.spd)*.25-fw.y*45)*dt,60,t.v*1.2);r.sp.addScaledVector(fw,r.spd*dt);
+ if(tg&&l.z>0&&d<700&&Math.abs(l.x)<d*.08&&Math.abs(l.y)<d*.08)r.f=1}
+function loop(){requestAnimationFrame(loop);const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;om.uniforms.t.value=now/1000;
+ const fwd=new T.Vector3(0,0,1).applyQuaternion(P.quaternion);
+ if(alive){const k=keys;
+  if(ty.ship){thr=Math.max(-.3,Math.min(1,thr+((k.KeyW?1:0)-(k.KeyS?1:0)-J.ly)*.25*dt));hdg+=cl((k.KeyA?1:0)-(k.KeyD?1:0)-J.lx,-1,1)*ty.rud*Math.min(1,Math.abs(spd)/8)*dt;
+   P.quaternion.setFromAxisAngle(Y,hdg);spd+=(thr*ty.v-spd)*.12*dt;fwd.set(Math.sin(hdg),0,Math.cos(hdg));P.position.addScaledVector(fwd,spd*dt);P.position.y=H(P.position.x,P.position.z,now/1000)-1.5;
+   ay+=cl((k.ArrowLeft?1:0)-(k.ArrowRight?1:0)-J.rx,-1,1)*.9*dt;ap=Math.max(0,Math.min(.75,ap+cl((k.ArrowUp?1:0)-(k.ArrowDown?1:0)-J.ry,-1,1)*.25*dt));
+   fm=(k.Space||J.f?1:0)|(k.KeyF||J.a?2:0);shoot(P.position,P.quaternion,0,1,ty,cds,dt,fm,[ay,ap])}
+  else{const pi=cl((k.KeyW?1:0)-(k.KeyS?1:0)-J.ly,-1,1),ro=cl((k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0)+J.lx,-1,1),ya=cl((k.KeyQ?1:0)-(k.KeyE?1:0)-J.rx,-1,1),r=Math.min(1,spd/90)*ty.turn;
+   thr=Math.max(0,Math.min(1,thr+((k.ShiftLeft||k.ShiftRight?1:0)-(k.KeyZ?1:0)-J.ry)*.5*dt));
+   P.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(pi*.9*r*dt,ya*.4*r*dt,ro*2.2*r*dt)));
+   const rt=new T.Vector3(-1,0,0).applyQuaternion(P.quaternion);P.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(Y,rt.y*.8*r*dt)).normalize();
+   fwd.set(0,0,1).applyQuaternion(P.quaternion);spd+=(thr*ty.v-spd)*.25*dt-fwd.y*45*dt;spd=Math.max(40,Math.min(ty.v*1.35,spd));
+   if(spd<65)P.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),(65-spd)*.02*dt));
+   P.position.addScaledVector(fwd,spd*dt);if(P.position.y<4)die('Crashed into the sea');
+   fm=(k.Space||J.f)?1:0;shoot(P.position,P.quaternion,spd,1,ty,cds,dt,fm)}}
+ mine.position.copy(P.position);mine.quaternion.copy(P.quaternion);if(mine.prop)mine.prop.rotation.z+=dt*60;if(mine.tur)mine.tur.forEach(u=>u.rotation.y=ay);
+ ocean.position.set(Math.round(P.position.x/OC)*OC,0,Math.round(P.position.z/OC)*OC);
+ for(const id in R){const r=R[id],a=1-Math.exp(-10*dt);if(r.ai){aiStep(r,dt,now/1000);r.g.position.copy(r.sp);r.g.quaternion.copy(r.sq)}else{r.g.position.lerp(r.tp,a);r.g.quaternion.slerp(r.tq,a);r.aim[0]+=(r.ta[0]-r.aim[0])*a;r.aim[1]+=(r.ta[1]-r.aim[1])*a}
+  if(r.g.prop)r.g.prop.rotation.z+=dt*60;if(r.g.tur)r.g.tur.forEach(u=>u.rotation.y=r.aim[0]);r.g.visible=r.hp>0;
+  if(r.hp>0)shoot(r.g.position,r.g.quaternion,r.ship?0:(r.ai?r.spd:150),r.ai?2:0,r.ty,r.cds,dt,r.f,r.aim)}
+ const tn=now/1000;for(let i=BL.length-1;i>=0;i--){const b=BL[i],o=b.p.clone();b.v.y-=9.8*dt;b.p.addScaledVector(b.v,dt);b.l-=dt;let dead=b.l<=0;
+  if(b.own==1&&!dead)for(const id in R){const r=R[id];if(r.hp>0&&hit(r,o,b.p,b.pr)){acc[id]=(acc[id]||0)+b.dmg*DM*(r.ship?b.sm:1);dead=true;break}}
+  if(b.own==2&&!dead&&alive&&hit({ship:ty.ship,g:mine,bm:ty.beam,ln:ty.len},o,b.p,b.pr)){hp-=b.dmg*DM*(ty.ship?b.sm:1);by='AI';flash=.25;dead=true;if(hp<=0)die(ty.ship?'Sunk by AI':'Shot down by AI')}
+  if(b.own==2&&!dead&&isHost&&room)for(const id in R){const r=R[id];if(!r.ai&&r.hp>0&&hit(r,o,b.p,b.pr)){aiAcc[id]=(aiAcc[id]||0)+b.dmg*DM*(r.ship?b.sm:1);dead=true;break}}
+  if(dead||b.p.y<H(b.p.x,b.p.z,tn)){BL.splice(i,1)}}
+ let n=0;for(const b of BL){if(n>=NB)break;V.copy(b.v).multiplyScalar(b.tl);const c=b.col;TP.set([b.p.x,b.p.y,b.p.z,b.p.x-V.x,b.p.y-V.y,b.p.z-V.z],n*6);TC.set([c[0],c[1],c[2],c[0]*.25,c[1]*.25,c[2]*.25],n*6);n++}
+ tg.setDrawRange(0,n*2);tg.attributes.position.needsUpdate=true;tg.attributes.color.needsUpdate=true;
+ hacc+=dt;pacc+=dt;if(hacc>.25){hacc=0;for(const id in acc){if(R[id]&&R[id].ai)hitBot(R[id],acc[id]);else if(room)room.emit('hit',{to:id,d:Math.round(acc[id]*10)/10,by:name,from:myId}).catch(()=>{})}acc={};for(const id in aiAcc)if(room)room.emit('hit',{to:id,d:Math.round(aiAcc[id]*10)/10,by:'AI'}).catch(()=>{});aiAcc={}}if(room){
+  if(pacc>.1){pacc=0;const q=P.quaternion,f=x=>Math.round(x*10)/10,g=x=>Math.round(x*1000)/1000;
+   room.presence({id:myId,n:name,t:tk,p:[f(P.position.x),f(P.position.y),f(P.position.z)],q:[g(q.x),g(q.y),g(q.z),g(q.w)],hp:alive?Math.max(1,Math.round(hp)):0,f:alive?fm:0,a:[g(ay),g(ap)]}).catch(()=>{})}}
+ // camera: behind the aircraft; for ships behind the turret aim direction
+ const aq=new T.Quaternion().setFromAxisAngle(Y,hdg+ay);cq.slerp(ty.ship?aq:P.quaternion,1-Math.exp(-7*dt));
+ if(ty.ship){cam.position.set(0,ty.len*.22,-ty.len*.75).applyQuaternion(cq).add(P.position);cam.up.set(0,1,0);cam.lookAt(V.set(0,0,1).applyEuler(new T.Euler(-ap,0,0)).applyQuaternion(cq).multiplyScalar(400).add(P.position))}
+ else{cam.position.set(0,3.6,-15).applyQuaternion(cq).add(P.position);cam.up.set(0,1,0).applyQuaternion(cq);cam.lookAt(V.set(0,1.5,30).applyQuaternion(cq).add(P.position))}
+ ren.render(scene,cam);
+ flash=Math.max(0,flash-dt);const pc=Math.max(0,hp/ty.hp);$('hf').style.width=pc*100+'%';$('hf').style.background=flash>0?'#fff':pc>.5?'#4cd964':pc>.25?'#ffcc00':'#ff3b30';
+ $('ht').textContent=`Health ${Math.max(0,Math.ceil(hp))} / ${ty.hp}`;$('al').textContent=ty.ship?0:Math.round(P.position.y);$('sp').textContent=Math.round(spd*(ty.ship?1.944:3.6));$('th').textContent=Math.round(thr*100);
+ if(ty.ship)V.copy(aimD(P.quaternion,ay,ap)).multiplyScalar(800).add(P.position);else V.copy(fwd).multiplyScalar(500).add(P.position);
+ V.project(cam);const cx=$('cx');cx.style.display=V.z<1?'block':'none';cx.style.left=(V.x*.5+.5)*innerWidth+'px';cx.style.top=(-V.y*.5+.5)*innerHeight+'px';
+ for(const id in R){const r=R[id],e=r.el;V.copy(r.g.position);V.y+=r.ship?45:7;V.project(cam);const d=r.g.position.distanceTo(cam.position);
+  if(V.z>1||r.hp<=0||d>(r.ship?9000:3000)){e.style.display='none';continue}e.style.display='block';e.style.left=(V.x*.5+.5)*innerWidth+'px';e.style.top=(-V.y*.5+.5)*innerHeight+'px';
+  const q=Math.max(0,Math.min(1,r.hp/r.max));e.lastChild.firstChild.style.width=q*100+'%';e.lastChild.firstChild.style.background=q>.5?'#4cd964':q>.25?'#ffcc00':'#ff3b30'}}
+</script></body></html>
